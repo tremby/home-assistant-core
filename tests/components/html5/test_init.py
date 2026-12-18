@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.typing import ClientSessionGenerator
+from pytest_homeassistant.typing import ClientSessionGenerator, WebSocketGenerator
 from pywebpush import WebPushException
 
 from homeassistant.components.html5.const import DOMAIN
@@ -19,7 +19,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from .test_notify import REGISTER_URL, SUBSCRIPTION_1, SUBSCRIPTION_2
@@ -133,3 +133,36 @@ async def test_expired_channel_and_registering_again(
 
     assert STATE_UNAVAILABLE not in _states(hass, "my_desktop")
     assert hass.states.get("notify.my_desktop_2") is None
+
+
+@pytest.mark.usefixtures("setup_with_http", "mock_save")
+async def test_remove_device(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_ws_client: WebSocketGenerator,
+    config_entry: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test only browsers that are no longer registered can be removed."""
+    assert await async_setup_component(hass, "config", {})
+    device = device_registry.async_get_device_by_identifier(
+        (DOMAIN, f"{config_entry.entry_id}_my-desktop"), config_entry.entry_id
+    )
+    assert device
+    ws_client = await hass_ws_client(hass)
+
+    response = await ws_client.remove_device(device.id)
+    assert not response["success"]
+
+    client = await hass_client()
+    resp = await client.delete(
+        REGISTER_URL,
+        data=json.dumps({"subscription": SUBSCRIPTION_1["subscription"]}),
+    )
+    assert resp.status == HTTPStatus.OK
+
+    response = await ws_client.remove_device(device.id)
+    assert response["success"]
+    assert device_registry.async_get(device.id) is None
+    assert not er.async_entries_for_device(entity_registry, device.id)

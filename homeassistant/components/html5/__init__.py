@@ -3,7 +3,7 @@
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DATA_REGISTRATIONS, DOMAIN, REGISTRATIONS_FILE
@@ -41,3 +41,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, config_entry: ConfigEntry, device_entry: dr.AnyDeviceEntry
+) -> bool:
+    """Allow removing a browser that is no longer registered."""
+    prefix = f"{config_entry.entry_id}_"
+    targets = {
+        identifier.removeprefix(prefix)
+        for domain, identifier in device_entry.identifiers
+        if domain == DOMAIN and identifier.startswith(prefix)
+    }
+    return targets.isdisjoint(hass.data[DATA_REGISTRATIONS])
