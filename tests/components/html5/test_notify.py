@@ -17,7 +17,7 @@ from pywebpush import WebPushException
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.html5 import DOMAIN, notify as html5
-from homeassistant.components.html5.const import ATTR_TAG
+from homeassistant.components.html5.const import ATTR_TAG, REGISTRATIONS_FILE
 from homeassistant.components.html5.http import ATTR_ACTION
 from homeassistant.components.html5.notify import ATTR_DISMISS, DEFAULT_TTL
 from homeassistant.components.html5.services import HTML5Service, HTML5ServiceArgument
@@ -232,7 +232,7 @@ async def test_registering_existing_device_view(
 
     assert resp.status == HTTPStatus.OK
     mock_save.assert_called_with(
-        hass.config.path(html5.REGISTRATIONS_FILE), {"unnamed device": SUBSCRIPTION_4}
+        hass.config.path(REGISTRATIONS_FILE), {"unnamed device": SUBSCRIPTION_4}
     )
 
 
@@ -263,7 +263,7 @@ async def test_registering_existing_device_view_with_name(
     assert resp.status == HTTPStatus.OK
 
     mock_save.assert_called_with(
-        hass.config.path(html5.REGISTRATIONS_FILE), {"test device": SUBSCRIPTION_4}
+        hass.config.path(REGISTRATIONS_FILE), {"test device": SUBSCRIPTION_4}
     )
 
 
@@ -359,7 +359,7 @@ async def test_unregistering_device_view(
     assert resp.status == HTTPStatus.OK
     assert len(mock_save.mock_calls) == 1
     mock_save.assert_called_once_with(
-        hass.config.path(html5.REGISTRATIONS_FILE), {"other device": SUBSCRIPTION_2}
+        hass.config.path(REGISTRATIONS_FILE), {"other device": SUBSCRIPTION_2}
     )
 
 
